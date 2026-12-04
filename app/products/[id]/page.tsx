@@ -1,78 +1,81 @@
-import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProduct, products } from "../../data/products";
+import ProductCard from "../../components/ProductCard";
+import {
+  getProduct,
+  products,
+  relatedProducts,
+  type Product,
+} from "../../data/products";
 
 const Reviews = dynamic(() => import("./Reviews"), {
-  loading: () => <p>Loading reviews…</p>,
+  loading: () => <p className="status">Loading reviews…</p>,
 });
 
 export function generateStaticParams() {
   return products.map((product) => ({ id: product.id }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const product = getProduct(id);
-  if (!product) return { title: "Product not found | ShipYard" };
-
+export function generateMetadata({ params }: { params: { id: string } }) {
+  const product = getProduct(params.id);
+  if (!product) {
+    return { title: "Product Not Found | ShipYard" };
+  }
   return {
     title: `${product.name} | ShipYard`,
-    description: product.tagline,
+    description: product.description,
   };
 }
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const product = getProduct(id);
+export default function ProductPage({ params }: { params: { id: string } }) {
+  const product = getProduct(params.id);
 
   if (!product) {
     notFound();
   }
 
+  const related = relatedProducts(product);
+
   return (
     <main className="container">
       <Link href="/" className="back-link">
-        ← Back to catalog
+        ← Back to products
       </Link>
 
-      <article className="detail">
-        <div className="detail-art">
+      <div className="product-detail">
+        <div className="product-image-wrap">
           <Image
             src={product.image}
             alt={product.name}
-            width={560}
-            height={420}
-            className="card-img"
+            width={720}
+            height={540}
+            priority
           />
         </div>
-        <div className="detail-body">
-          <span className="card-category">{product.category}</span>
-          <h1 className="detail-name">{product.name}</h1>
-          <p className="detail-tagline">{product.tagline}</p>
-          <span className="detail-price">${product.price}</span>
-          <p className="detail-desc">{product.description}</p>
 
-          <h2 className="detail-specs-title">Specs</h2>
-          <ul className="detail-specs">
-            {product.specs.map((spec) => (
-              <li key={spec}>{spec}</li>
-            ))}
-          </ul>
+        <div className="product-info">
+          <span className="badge">{product.category}</span>
+          <h1>{product.name}</h1>
+          <p className="price">${product.price}</p>
+          <p className="description">{product.description}</p>
+          <button className="buy-btn">Add to Cart</button>
         </div>
-      </article>
+      </div>
 
-      <Reviews productName={product.name} />
+      <Reviews />
+
+      {related.length > 0 && (
+        <section className="related-section">
+          <h2>Related Products</h2>
+          <div className="product-grid">
+            {related.map((item: Product) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
